@@ -1,4 +1,4 @@
-"""Budget Tracker for a construction worker.
+"""Welcome to your B5udget Tracker.
 
 Run with:  python main.py
 Needs:     pip install requests

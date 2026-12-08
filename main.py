@@ -1,4 +1,4 @@
-"""Welcome to your B5udget Tracker.
+"""Welcome to your Budget Tracker.
 
 Run with:  python main.py
 Needs:     pip install requests

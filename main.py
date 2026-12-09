@@ -1,59 +1,39 @@
-"""Welcome to your Budget Tracker.
-
-Run with:  python main.py
-Needs:     pip install requests
-"""
-
 from datetime import date
 
 import requests
 
-# ---------------------------------------------------------------------------
-# Constants (tuples cannot be changed while the program runs)
-# ---------------------------------------------------------------------------
-INCOME_CATEGORIES = ("Salary", "Freelance")
+INCOME_CATEGORIES = ("Salary", "Side Job")
 EXPENSE_CATEGORIES = ("Rent", "Utilities", "Groceries", "Entertainment")
 
-# Free API, no key needed. Format: .../rate/<from>/<to>
 API_URL = "https://api.frankfurter.dev/v2/rate"
 
 
-# ---------------------------------------------------------------------------
-# Part 1: Transaction class (one record)
-# ---------------------------------------------------------------------------
 class Transaction:
-    """Stores one income or expense record."""
 
     def __init__(self, amount, category, trans_type, trans_date):
         self.amount = amount
         self.category = category
-        self.trans_type = trans_type  # "income" or "expense"
-        self.trans_date = trans_date  # text like "2026-12-07"
+        self.trans_type = trans_type
+        self.trans_date = trans_date
 
     def __str__(self):
         return (f"{self.trans_date} | {self.trans_type:<7} | "
                 f"{self.category:<13} | ${self.amount:,.2f}")
 
 
-# ---------------------------------------------------------------------------
-# Part 1 and 2: BudgetManager class (holds and manages all records)
-# ---------------------------------------------------------------------------
 class BudgetManager:
-    """Keeps the list of transactions and does the calculations."""
 
     def __init__(self):
-        self.transactions = []        # list of Transaction objects
-        self.categories_used = set()  # set: no duplicate categories
-        self.dates_used = set()       # set: unique days with activity
+        self.transactions = []
+        self.categories_used = set()
+        self.dates_used = set()
 
     def add_transaction(self, transaction):
-        """Save a transaction and remember its category and date."""
         self.transactions.append(transaction)
         self.categories_used.add(transaction.category)
         self.dates_used.add(transaction.trans_date)
 
     def view_transactions(self):
-        """Print every transaction, or a message if there are none."""
         if not self.transactions:
             print("\nNo transactions yet. Log one with option 1.")
             return
@@ -62,12 +42,10 @@ class BudgetManager:
         for number, item in enumerate(self.transactions, start=1):
             print(f"{number}. {item}")
 
-        # sorted() turns the set into an ordered list for printing
         print("\nCategories used:", ", ".join(sorted(self.categories_used)))
         print("Days with activity:", len(self.dates_used))
 
     def calculate_totals(self):
-        """Return (total_income, total_expenses)."""
         total_income = 0
         total_expenses = 0
         for item in self.transactions:
@@ -78,21 +56,16 @@ class BudgetManager:
         return total_income, total_expenses
 
     def get_net_balance(self):
-        """Total income minus total expenses."""
         total_income, total_expenses = self.calculate_totals()
         return total_income - total_expenses
 
     def convert_balance(self, currency_code):
-        """Convert the net balance from USD using the live API.
-
-        Returns (converted_amount, rate) or None if something went wrong.
-        """
         url = f"{API_URL}/USD/{currency_code}"
         try:
             response = requests.get(url, timeout=10)
-            response.raise_for_status()   # error for bad codes (404, etc.)
-            data = response.json()        # JSON text -> Python dictionary
-            rate = data["rate"]           # pull the rate out of the dict
+            response.raise_for_status()
+            data = response.json()
+            rate = data["rate"]
         except requests.exceptions.RequestException:
             print("Could not reach the exchange rate service. "
                   "Check your internet and the currency code.")
@@ -104,11 +77,7 @@ class BudgetManager:
         return self.get_net_balance() * rate, rate
 
 
-# ---------------------------------------------------------------------------
-# Part 3: input helpers (these stop bad input from crashing the program)
-# ---------------------------------------------------------------------------
 def get_amount():
-    """Keep asking until the user types a positive number."""
     while True:
         text = input("Amount: $").strip()
         try:
@@ -123,7 +92,6 @@ def get_amount():
 
 
 def choose_from(options, label):
-    """Show a numbered list and return the option the user picks."""
     while True:
         print(f"\nChoose {label}:")
         for number, name in enumerate(options, start=1):
@@ -135,7 +103,6 @@ def choose_from(options, label):
 
 
 def log_transaction(manager):
-    """Menu option 1: ask for the details and add a transaction."""
     kind = choose_from(("income", "expense"), "the type")
 
     if kind == "income":
@@ -144,14 +111,13 @@ def log_transaction(manager):
         category = choose_from(EXPENSE_CATEGORIES, "an expense category")
 
     amount = get_amount()
-    today = date.today().isoformat()  # e.g. "2026-12-07"
+    today = date.today().isoformat()
 
     manager.add_transaction(Transaction(amount, category, kind, today))
     print(f"Saved: {kind} of ${amount:,.2f} for {category}.")
 
 
 def show_balance(manager):
-    """Menu option 3: print income, expenses and net balance."""
     if not manager.transactions:
         print("\nNo transactions yet, so the balance is $0.00.")
         return
@@ -163,7 +129,6 @@ def show_balance(manager):
 
 
 def convert_currency(manager):
-    """Menu option 4: convert the net balance to another currency."""
     if not manager.transactions:
         print("\nAdd some transactions first, then convert your balance.")
         return
@@ -180,9 +145,6 @@ def convert_currency(manager):
         print(f"Your balance: {converted:,.2f} {code}")
 
 
-# ---------------------------------------------------------------------------
-# Part 3: main menu loop
-# ---------------------------------------------------------------------------
 def print_menu():
     print("\n=== Construction Worker Budget Tracker ===")
     print("1. Log a new transaction")

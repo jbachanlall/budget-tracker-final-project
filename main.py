@@ -1,15 +1,16 @@
 from datetime import date
-
 import requests
 
+# Fixed category tuples so they cannot be changed while running
 INCOME_CATEGORIES = ("Salary", "Side Job")
 EXPENSE_CATEGORIES = ("Rent", "Utilities", "Groceries", "Entertainment")
 
+# Free Frankfurter API endpoint (no API key needed)
 API_URL = "https://api.frankfurter.dev/v2/rate"
 
 
 class Transaction:
-
+    # Stores a single income or expense record
     def __init__(self, amount, category, trans_type, trans_date):
         self.amount = amount
         self.category = category
@@ -17,12 +18,11 @@ class Transaction:
         self.trans_date = trans_date
 
     def __str__(self):
-        return (f"{self.trans_date} | {self.trans_type:<7} | "
-                f"{self.category:<13} | ${self.amount:,.2f}")
+        return f"{self.trans_date} | {self.trans_type} | {self.category} | ${self.amount:.2f}"
 
 
 class BudgetManager:
-
+    # Holds all transactions and tracks unique categories and dates
     def __init__(self):
         self.transactions = []
         self.categories_used = set()
@@ -34,13 +34,13 @@ class BudgetManager:
         self.dates_used.add(transaction.trans_date)
 
     def view_transactions(self):
-        if not self.transactions:
+        if len(self.transactions) == 0:
             print("\nNo transactions yet. Log one with option 1.")
             return
 
         print("\n--- All Transactions ---")
-        for number, item in enumerate(self.transactions, start=1):
-            print(f"{number}. {item}")
+        for i, item in enumerate(self.transactions, 1):
+            print(f"{i}. {item}")
 
         print("\nCategories used:", ", ".join(sorted(self.categories_used)))
         print("Days with activity:", len(self.dates_used))
@@ -60,118 +60,107 @@ class BudgetManager:
         return total_income - total_expenses
 
     def convert_balance(self, currency_code):
+        # Call Frankfurter API and parse JSON response into a dictionary
         url = f"{API_URL}/USD/{currency_code}"
         try:
             response = requests.get(url, timeout=10)
             response.raise_for_status()
             data = response.json()
             rate = data["rate"]
+            return self.get_net_balance() * rate, rate
         except requests.exceptions.RequestException:
-            print("Could not reach the exchange rate service. "
-                  "Check your internet and the currency code.")
+            print("Could not reach the exchange rate service. Check your internet or currency code.")
             return None
         except (KeyError, ValueError):
-            print("Got an unexpected reply from the service.")
+            print("Unexpected response from the exchange rate API.")
             return None
 
-        return self.get_net_balance() * rate, rate
 
-
-def get_amount():
+def pick_category(options):
+    # Loop until the user enters a valid category number
     while True:
-        text = input("Amount: $").strip()
-        try:
-            amount = float(text)
-        except ValueError:
-            print("Please enter a number, like 250 or 99.50.")
-            continue
-        if amount <= 0:
-            print("Amount must be greater than zero.")
-            continue
-        return amount
-
-
-def choose_from(options, label):
-    while True:
-        print(f"\nChoose {label}:")
-        for number, name in enumerate(options, start=1):
-            print(f"  {number}. {name}")
+        for i, name in enumerate(options, 1):
+            print(f"  {i}. {name}")
         choice = input("Number: ").strip()
         if choice.isdigit() and 1 <= int(choice) <= len(options):
             return options[int(choice) - 1]
         print("Invalid choice. Pick a number from the list.")
 
 
-def log_transaction(manager):
-    kind = choose_from(("income", "expense"), "the type")
-
-    if kind == "income":
-        category = choose_from(INCOME_CATEGORIES, "an income category")
-    else:
-        category = choose_from(EXPENSE_CATEGORIES, "an expense category")
-
-    amount = get_amount()
-    today = date.today().isoformat()
-
-    manager.add_transaction(Transaction(amount, category, kind, today))
-    print(f"Saved: {kind} of ${amount:,.2f} for {category}.")
-
-
-def show_balance(manager):
-    if not manager.transactions:
-        print("\nNo transactions yet, so the balance is $0.00.")
-        return
-    income, expenses = manager.calculate_totals()
-    print("\n--- Balance ---")
-    print(f"Total income:   ${income:,.2f}")
-    print(f"Total expenses: ${expenses:,.2f}")
-    print(f"Net balance:    ${manager.get_net_balance():,.2f}")
-
-
-def convert_currency(manager):
-    if not manager.transactions:
-        print("\nAdd some transactions first, then convert your balance.")
-        return
-
-    code = input("Currency code (for example EUR, MXN, CAD): ").strip().upper()
-    if len(code) != 3 or not code.isalpha():
-        print("A currency code is 3 letters, like EUR.")
-        return
-
-    result = manager.convert_balance(code)
-    if result is not None:
-        converted, rate = result
-        print(f"\n1 USD = {rate} {code}")
-        print(f"Your balance: {converted:,.2f} {code}")
-
-
-def print_menu():
-    print("\n=== Construction Worker Budget Tracker ===")
-    print("1. Log a new transaction")
-    print("2. View all transactions")
-    print("3. Show net balance")
-    print("4. Convert balance to another currency")
-    print("5. Exit")
-
-
 def main():
     manager = BudgetManager()
 
     while True:
-        print_menu()
+        print("\n=== Construction Worker Budget Tracker ===")
+        print("1. Log a new transaction")
+        print("2. View all transactions")
+        print("3. Show net balance")
+        print("4. Convert balance to another currency")
+        print("5. Exit")
+
         choice = input("Choose an option (1-5): ").strip()
 
         if choice == "1":
-            log_transaction(manager)
+            trans_type = input("Type (income or expense): ").strip().lower()
+            if trans_type not in ("income", "expense"):
+                print("Invalid type. Enter 'income' or 'expense'.")
+                continue
+
+            if trans_type == "income":
+                print("\nChoose an income category:")
+                category = pick_category(INCOME_CATEGORIES)
+            else:
+                print("\nChoose an expense category:")
+                category = pick_category(EXPENSE_CATEGORIES)
+
+            # Loop until user enters a positive number
+            while True:
+                try:
+                    amount = float(input("Amount: $"))
+                    if amount <= 0:
+                        print("Amount must be greater than zero.")
+                        continue
+                    break
+                except ValueError:
+                    print("Please enter a valid number.")
+
+            today = str(date.today())
+            manager.add_transaction(Transaction(amount, category, trans_type, today))
+            print(f"Saved: {trans_type} of ${amount:.2f} for {category}.")
+
         elif choice == "2":
             manager.view_transactions()
+
         elif choice == "3":
-            show_balance(manager)
+            if len(manager.transactions) == 0:
+                print("\nNo transactions yet, so the balance is $0.00.")
+            else:
+                income, expenses = manager.calculate_totals()
+                print("\n--- Balance ---")
+                print(f"Total income:   ${income:.2f}")
+                print(f"Total expenses: ${expenses:.2f}")
+                print(f"Net balance:    ${manager.get_net_balance():.2f}")
+
         elif choice == "4":
-            convert_currency(manager)
+            if len(manager.transactions) == 0:
+                print("\nAdd some transactions first, then convert your balance.")
+                continue
+
+            code = input("Currency code (for example EUR, MXN, CAD): ").strip().upper()
+            if len(code) != 3 or not code.isalpha():
+                print("A currency code must be 3 letters, like EUR.")
+                continue
+
+            result = manager.convert_balance(code)
+            if result is not None:
+                converted, rate = result
+                print(f"\n1 USD = {rate} {code}")
+                print(f"Your balance: {converted:.2f} {code}")
+
         elif choice == "5":
             print("Goodbye!")
             break
+
         else:
             print("Invalid choice. Enter a number from 1 to 5.")
 

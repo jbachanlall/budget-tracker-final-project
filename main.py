@@ -1,16 +1,16 @@
 from datetime import date
 import requests
 
-# Fixed category tuples so they cannot be changed while running
+# Fixed tuples cannot be changed 
 INCOME_CATEGORIES = ("Salary", "Side Job")
 EXPENSE_CATEGORIES = ("Rent", "Utilities", "Groceries", "Entertainment")
 
-# Free Frankfurter API endpoint (no API key needed)
+# Free Frankfurter API link (no key needed)
 API_URL = "https://api.frankfurter.dev/v2/rate"
 
 
 class Transaction:
-    # Stores a single income or expense record
+  # Saves one income or expense entry
     def __init__(self, amount, category, trans_type, trans_date):
         self.amount = amount
         self.category = category
@@ -22,7 +22,7 @@ class Transaction:
 
 
 class BudgetManager:
-    # Holds all transactions and tracks unique categories and dates
+    # Holds all transactions, tracks categories and dates
     def __init__(self):
         self.transactions = []
         self.categories_used = set()
@@ -60,7 +60,7 @@ class BudgetManager:
         return total_income - total_expenses
 
     def convert_balance(self, currency_code):
-        # Call Frankfurter API and parse JSON response into a dictionary
+       # Get the live exchange rate from the API and read the JSON dictionary
         url = f"{API_URL}/USD/{currency_code}"
         try:
             response = requests.get(url, timeout=10)
@@ -77,7 +77,7 @@ class BudgetManager:
 
 
 def pick_category(options):
-    # Loop until the user enters a valid category number
+   # Keep asking until the user picks a valid number
     while True:
         for i, name in enumerate(options, 1):
             print(f"  {i}. {name}")
@@ -113,7 +113,7 @@ def main():
                 print("\nChoose an expense category:")
                 category = pick_category(EXPENSE_CATEGORIES)
 
-            # Loop until user enters a positive number
+            # keep asking until the user enters a positive number
             while True:
                 try:
                     amount = float(input("Amount: $"))
